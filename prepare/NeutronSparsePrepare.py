@@ -17,7 +17,7 @@ except ImportError:
 # ==========================================
 class PreprocessConfig:
     """配置类：管理路径和核心超参数"""
-    def __init__(self, dataset_name, root_dir='./', block_h=2048, block_w=32):
+    def __init__(self, dataset_name, root_dir='../origin_data', block_h=2048, block_w=32):
         self.dataset = dataset_name
         self.root_dir = Path(root_dir)
         self.block_h = block_h
@@ -28,8 +28,8 @@ class PreprocessConfig:
         self.dir_reorder = self.root_dir / 'data_reorder_csr' / dataset_name
         self.dir_csr = self.root_dir / 'data_csr' / dataset_name
         
-        # 输出保存路径 (假设保存到 data_save 目录)
-        self.dir_save = self.root_dir.resolve().parent / 'data_save' / dataset_name
+        # 输出保存到项目根目录的 data_save，供 NeutronSparseLiteRun.py 读取
+        self.dir_save = self.root_dir.resolve().parent.parent / 'data_save' / dataset_name
 
 # ==========================================
 # 2. 数据 IO 管理类

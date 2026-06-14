@@ -20,7 +20,7 @@ def load_mtx_and_save_coo(dataset_name, mtx_file_path):
     edge_list = np.vstack([row_indices, col_indices]).T  # 转换为边列表的形式
     
     # 生成保存目录
-    save_dir = f"./data_coo/{dataset_name}"  # 替换为你的保存路径
+    save_dir = f"../origin_data/data_coo/{dataset_name}"
     os.makedirs(save_dir, exist_ok=True)
     
     # 动态设置保存的边列表文件路径
@@ -37,7 +37,7 @@ def main():
     # 'cora', 'flickr', 'ogbn-arxiv', 'reddit', 'yelp', 'amazon-products', 'ogbn-products', 'wiki-RfA', 'higgs-twitter'
     for dataset_name in ['reddit']:
         # 指定 .mtx 文件路径
-        mtx_file_path = f'./data_mtx/{dataset_name}.mtx'
+        mtx_file_path = f'../origin_data/data_mtx/{dataset_name}.mtx'
         # 加载 .mtx 文件并保存为边列表
         load_mtx_and_save_coo(dataset_name, mtx_file_path)
 

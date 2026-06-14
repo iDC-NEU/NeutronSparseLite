@@ -10,8 +10,8 @@ fi
 graph_name=$1
 
 # 构建文件路径
-coo_file="./data_coo/${graph_name}/${graph_name}_coo.txt"
-output_file="./data_reorder/${graph_name}/${graph_name}_coo_reorder.txt"
+coo_file="../origin_data/data_coo/${graph_name}/${graph_name}_coo.txt"
+output_file="../origin_data/data_reorder/${graph_name}/${graph_name}_coo_reorder.txt"
 
 # 检查输入文件是否存在
 if [ ! -f "$coo_file" ]; then

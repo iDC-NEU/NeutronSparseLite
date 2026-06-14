@@ -28,7 +28,7 @@ def load_mtx_and_save_csr(dataset_name, mtx_file_path):
     col_indices = adj_csr.col_indices().cpu().numpy()
     values = adj_csr.values().cpu().numpy()
     
-    save_dir = f"./data_csr/{dataset_name}"  # 替换为你的保存路径
+    save_dir = f"../origin_data/data_csr/{dataset_name}"
     os.makedirs(save_dir, exist_ok=True)
 
     # 根据数据集名称动态设置二进制文件的路径
@@ -81,7 +81,7 @@ def load_mtx_and_save_csr_with_reorder(dataset_name, mtx_file_path, reorder_file
         values = adj_csr.values().cpu().numpy()
 
         # 创建保存目录
-        save_dir = f"./data_reorder_csr/{dataset_name}"  
+        save_dir = f"../origin_data/data_reorder_csr/{dataset_name}"
         os.makedirs(save_dir, exist_ok=True)
 
         # 动态设置文件路径
@@ -108,8 +108,8 @@ def main():
     datasets = ['reddit']
     for dataset_name in datasets:
         # 指定 .mtx 文件路径
-        mtx_file_path = f'./data_mtx/{dataset_name}.mtx'
-        reorder_file_path = f'./data_reorder/{dataset_name}/{dataset_name}_coo_reorder.txt'
+        mtx_file_path = f'../origin_data/data_mtx/{dataset_name}.mtx'
+        reorder_file_path = f'../origin_data/data_reorder/{dataset_name}/{dataset_name}_coo_reorder.txt'
 
         # 检查重排序文件是否存在
         if os.path.exists(reorder_file_path):

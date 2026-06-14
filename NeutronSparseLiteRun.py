@@ -1,5 +1,8 @@
 import time
 import os
+import importlib
+import sys
+from pathlib import Path
 import numpy as np
 import mindspore as ms
 from mindspore import Tensor, COOTensor, ops, context
@@ -9,6 +12,60 @@ from mindspore import Tensor, COOTensor, ops, context
 # ==========================================
 # 注意：device_id 根据你的实际环境修改，单卡通常是 0
 context.set_context(mode=context.PYNATIVE_MODE, device_target="Ascend", device_id=0)
+
+
+def load_optional_ops_nn_backend(ops_nn_root=None):
+    """
+    Best-effort discovery for the bundled Ascend ops-nn source tree.
+
+    ops-nn is primarily a C++/CANN operator source repository, not a Python
+    runtime package. This probe imports lightweight helper modules when present
+    and records relevant operator source folders, then the engine can fall back
+    to the MindSpore implementation for actual execution.
+    """
+    root = Path(ops_nn_root) if ops_nn_root is not None else Path(__file__).resolve().parent / "3rdparty" / "ops-nn"
+    backend = {
+        "available": False,
+        "root": str(root),
+        "imported_modules": [],
+        "op_sources": [],
+        "reason": "",
+    }
+
+    if not root.exists():
+        backend["reason"] = f"ops-nn root not found: {root}"
+        return backend
+
+    scripts_root = root / "scripts"
+    if scripts_root.exists():
+        sys.path.insert(0, str(root))
+        try:
+            for module_name in ("scripts.util.const_var", "scripts.util.opdesc_parser"):
+                try:
+                    importlib.import_module(module_name)
+                    backend["imported_modules"].append(module_name)
+                except Exception:
+                    continue
+        finally:
+            try:
+                sys.path.remove(str(root))
+            except ValueError:
+                pass
+
+    candidate_sources = (
+        "matmul/mat_mul",
+        "matmul/weight_quant_batch_matmul_v2",
+        "index/scatter_update",
+        "index/scatter_min",
+    )
+    for relative_path in candidate_sources:
+        if (root / relative_path).exists():
+            backend["op_sources"].append(relative_path)
+
+    backend["available"] = bool(backend["imported_modules"] or backend["op_sources"])
+    if not backend["available"]:
+        backend["reason"] = "no importable helper modules or relevant op sources found"
+    return backend
 
 # ==========================================
 # 2. 配置类
@@ -36,6 +93,16 @@ class HybridSpMMEngine:
     """
     def __init__(self, config: SpMMConfig):
         self.cfg = config
+        self.ops_nn_backend = load_optional_ops_nn_backend()
+        if self.ops_nn_backend["available"]:
+            print(
+                "--> Optional ops-nn backend detected: "
+                f"modules={self.ops_nn_backend['imported_modules']}, "
+                f"sources={self.ops_nn_backend['op_sources']}"
+            )
+        else:
+            print(f"--> Optional ops-nn backend unavailable, fallback to MindSpore ops: {self.ops_nn_backend['reason']}")
+
         self.ops_scatter = ops.TensorScatterAdd()
         
         # 1. 加载数据

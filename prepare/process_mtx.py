@@ -7,8 +7,10 @@ datasets = ['olafu','mip1','dawson5','mycielskian15','mycielskian17','nd12k','hu
 
 for dataset_name in datasets:
     # 若你的文件名为 dataset_name.mtx，可以用下面两行
-    input_file = f"./data_mtx/{dataset_name}.mtx"
-    output_file = f"./tmp/{dataset_name}.mtx"
+    input_file = f"../origin_data/data_mtx/{dataset_name}.mtx"
+    output_dir = "../origin_data/tmp"
+    output_file = f"{output_dir}/{dataset_name}.mtx"
+    os.makedirs(output_dir, exist_ok=True)
 
     # 如果文件名和 dataset_name 不一样，请根据需要自行调整
 
