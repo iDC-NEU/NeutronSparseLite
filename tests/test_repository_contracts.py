@@ -32,7 +32,7 @@ class RepositoryContractTests(unittest.TestCase):
         source = (ROOT / "prepare" / "NeutronSparsePrepare.py").read_text(encoding="utf-8")
 
         self.assertIn("root_dir='../origin_data'", source)
-        self.assertIn("self.root_dir.resolve().parent.parent / 'data_save'", source)
+        self.assertIn("self.root_dir.resolve().parent / 'data_save'", source)
 
     def test_prepare_scripts_use_origin_data_layout(self):
         mtx2coo = (ROOT / "prepare" / "mtx2coo.py").read_text(encoding="utf-8")
