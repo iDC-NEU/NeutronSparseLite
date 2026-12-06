@@ -1,0 +1,18 @@
+[
+  {
+    "op": "NeuRowSpmm",
+    "language": "cpp",
+    "input_desc": [
+      {"name": "x", "param_type": "required", "format": ["ND"], "type": ["float16"]},
+      {"name": "group_ptr", "param_type": "required", "format": ["ND"], "type": ["int32"]},
+      {"name": "tile_cols", "param_type": "required", "format": ["ND"], "type": ["int32"]},
+      {"name": "tile_weights", "param_type": "required", "format": ["ND"], "type": ["float16"]},
+      {"name": "vec_ptr", "param_type": "required", "format": ["ND"], "type": ["int32"]},
+      {"name": "vec_cols", "param_type": "required", "format": ["ND"], "type": ["int32"]}
+    ],
+    "output_desc": [
+      {"name": "packed", "param_type": "required", "format": ["ND"], "type": ["float16"]}
+    ],
+    "attr": []
+  }
+]
