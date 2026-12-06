@@ -79,5 +79,3 @@ y = engine.forward(ms.Tensor(x, ms.float16))
 Input and output are FP16 tensors of shape `[nodes, features]` in prepared graph order. Reuse the engine for new features of the same shape.
 
 See the [interface guide](docs/api.md) for all options and legacy calls.
-
-Based on [NeutronSparseLite](https://github.com/iDC-NEU/NeutronSparseLite), with kernel design ideas from [Ascend-SpMM](https://github.com/IDMG-Lab/Ascend-SpMM/tree/ca0abfeccf957d938ac8946a987f05aa6e9ec36c).
