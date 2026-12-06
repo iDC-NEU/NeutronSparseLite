@@ -1,10 +1,12 @@
-import scipy.io
-import scipy.sparse as sp
-import numpy as np
+import argparse
 import os
 
 # 定义加载 .mtx 文件并保存为边列表的函数
 def load_mtx_and_save_coo(dataset_name, mtx_file_path):
+    import scipy.io
+    import scipy.sparse as sp
+    import numpy as np
+
     # 读取 .mtx 文件
     mtx = scipy.io.mmread(mtx_file_path)
     
@@ -31,16 +33,19 @@ def load_mtx_and_save_coo(dataset_name, mtx_file_path):
     
     print(f"Edge list saved to {edge_list_file}")
 
-def main():
-    # 处理多个数据集
-    # 'olafu','mip1','dawson5','mycielskian15','mycielskian17','nd12k','human_gene1','pattern1',
-    # 'cora', 'flickr', 'ogbn-arxiv', 'reddit', 'yelp', 'amazon-products', 'ogbn-products', 'wiki-RfA', 'higgs-twitter'
-    for dataset_name in ['reddit']:
-        # 指定 .mtx 文件路径
-        mtx_file_path = f'../origin_data/data_mtx/{dataset_name}.mtx'
-        # 加载 .mtx 文件并保存为边列表
-        load_mtx_and_save_coo(dataset_name, mtx_file_path)
 
-# 执行主函数
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Convert a Matrix Market graph to a COO edge list.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument("--dataset", default="reddit", help="Graph name without the .mtx extension")
+    args = parser.parse_args(argv)
+    if args.dataset in ("", ".", "..") or "/" in args.dataset or "\\" in args.dataset:
+        parser.error("--dataset must be a graph name without a directory")
+    path = f'../origin_data/data_mtx/{args.dataset}.mtx'
+    load_mtx_and_save_coo(args.dataset, path)
+
+
 if __name__ == "__main__":
     main()

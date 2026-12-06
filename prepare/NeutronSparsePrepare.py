@@ -1,16 +1,7 @@
+import argparse
 import math
 import time
-import torch
-import numpy as np
 from pathlib import Path
-
-# 确保编译好的 C++ 扩展在 PYTHONPATH 中，或者直接放在同一目录下
-try:
-    from sgt_cpp import preprocess_extension
-except ImportError:
-    print("\n[Error] Cannot import 'sgt_cpp.preprocess_extension'.")
-    print("Please ensure the C++ extension is compiled and accessible.\n")
-    exit(1)
 
 # ==========================================
 # 1. 配置管理类
@@ -29,7 +20,7 @@ class PreprocessConfig:
         self.dir_csr = self.root_dir / 'data_csr' / dataset_name
         
         # 输出保存到项目根目录的 data_save，供 NeutronSparseLiteRun.py 读取
-        self.dir_save = self.root_dir.resolve().parent.parent / 'data_save' / dataset_name
+        self.dir_save = self.root_dir.resolve().parent / 'data_save' / dataset_name
 
 # ==========================================
 # 2. 数据 IO 管理类
@@ -39,6 +30,9 @@ class DataManager:
     
     @staticmethod
     def load_csr(config: PreprocessConfig):
+        import numpy as np
+        import torch
+
         """智能加载 CSR 数据"""
         # 1. 尝试加载 Reorder 数据
         if config.dir_reorder.exists():
@@ -161,6 +155,9 @@ class NeutronSparsePreprocessor:
 
     def _exec_split_col(self, threshold):
         """封装 C++: preprocess_split_col_symmetry"""
+        import torch
+        from sgt_cpp import preprocess_extension
+
         # 准备输出容器 (Torch Tensor)
         out_a1 = {
             'edge': torch.empty(0, dtype=torch.int32), 
@@ -189,6 +186,9 @@ class NeutronSparsePreprocessor:
 
     def _exec_split_row(self, a1_data, threshold):
         """封装 C++: preprocess_split_row"""
+        import torch
+        from sgt_cpp import preprocess_extension
+
         out_a11 = {
             'edge': torch.empty(0, dtype=torch.int32), 
             'ptr': torch.empty(0, dtype=torch.int32), 
@@ -215,6 +215,9 @@ class NeutronSparsePreprocessor:
 
     def _exec_sgt_process(self, a11_data):
         """封装 C++: preprocess (block partition)"""
+        import torch
+        from sgt_cpp import preprocess_extension
+
         num_rows = a11_data['orig_row'].size(0)
         num_edges = a11_data['edge'].size(0)
         
@@ -285,26 +288,24 @@ class NeutronSparsePreprocessor:
 # ==========================================
 # 5. 主程序入口
 # ==========================================
-def main():
-    # 在这里定义需要处理的数据集列表
-    # datasets = ['reddit', 'cora', 'amazon-product', 'human_gene1']
-    datasets = ['reddit'] 
-    
-    for name in datasets:
-        # 初始化配置
-        config = PreprocessConfig(
-            dataset_name=name, 
-            block_h=2048, 
-            block_w=32
-        )
-        
-        # 初始化引擎并运行
-        try:
-            processor = NeutronSparsePreprocessor(config)
-            processor.run()
-        except Exception as e:
-            print(f"[Error] Failed to process {name}: {e}")
-            # print(traceback.format_exc()) # 需要 import traceback
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Prepare NEU graph partitions from CSR files.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument("--dataset", default="reddit", help="Graph name without the .mtx extension")
+    parser.add_argument("--block-height", type=int, default=2048, help="Rows per window")
+    parser.add_argument("--block-width", type=int, default=32, help="Columns per block")
+    args = parser.parse_args(argv)
+    if args.dataset in ("", ".", "..") or "/" in args.dataset or "\\" in args.dataset:
+        parser.error("--dataset must be a graph name without a directory")
+    if min(args.block_height, args.block_width) <= 0:
+        parser.error("block dimensions must be positive")
+    config = PreprocessConfig(args.dataset, block_h=args.block_height, block_w=args.block_width)
+    NeutronSparsePreprocessor(config).run()
+
 
 if __name__ == "__main__":
     main()

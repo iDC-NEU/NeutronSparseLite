@@ -1,4 +1,5 @@
 #include <torch/extension.h>
+#include <algorithm>
 #include <vector>
 #include <string.h>
 #include <cstdlib>
@@ -54,19 +55,23 @@ void preprocess(torch::Tensor edgeList_tensor,
     }
     // printf("mask 4\n");
     #pragma omp parallel for reduction(+:block_counter)
-    for (unsigned iter = 0; iter < num_rows + 1; iter +=  blockSize_h){
+    for (unsigned iter = 0; iter < num_rows; iter += blockSize_h){
         unsigned windowId = iter / blockSize_h;
         unsigned block_start = nodePointer[iter];
         unsigned block_end = nodePointer[min(iter + blockSize_h, num_rows)];
         unsigned num_window_edges = block_end - block_start;
-        unsigned *neighbor_window = (unsigned *) malloc (num_window_edges * sizeof(unsigned));
-        memcpy(neighbor_window, &edgeList[block_start], num_window_edges * sizeof(unsigned));
+        if (num_window_edges == 0) {
+            blockPartition[windowId] = 0;
+            continue;
+        }
+        std::vector<unsigned> neighbor_window(num_window_edges);
+        std::copy_n(&edgeList[block_start], num_window_edges, neighbor_window.begin());
 
         // Step-1: Sort the neighbor id array of a row window.
-        std::sort(neighbor_window, neighbor_window + num_window_edges);  // 替换为 std::sort
+        std::sort(neighbor_window.begin(), neighbor_window.end());
 
         // Step-2: Deduplication of the edge id array.
-        std::map<unsigned, unsigned> clean_edges2col = inplace_deduplication(neighbor_window, num_window_edges);
+        auto clean_edges2col = inplace_deduplication(neighbor_window.data(), num_window_edges);
 
         // generate blockPartition --> number of TC_blcok in each row window.
         blockPartition[windowId] = (clean_edges2col.size() + blockSize_w - 1) /blockSize_w;
