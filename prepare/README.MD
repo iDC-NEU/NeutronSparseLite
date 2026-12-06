@@ -1,20 +1,20 @@
+# Graph preprocessing
 
--------------------------------------COMPLIE CPP--------------------------------------------------
-Execute:
-    cd sgt_cpp 
-And read the README in sgt_cpp
+Run these commands from `prepare/` after placing the graph in `../origin_data/data_mtx/reddit.mtx`.
 
----------------------------------------READ MTX---------------------------------------------------
-Must prepare your data.mtx in ../origin_data/data_mtx and execute:
+```bash
+GRAPH=reddit
+(cd sgt_cpp && python3 setup.py build_ext --inplace)
+python3 generate_csr.py --dataset "$GRAPH"
+python3 NeutronSparsePrepare.py --dataset "$GRAPH" --block-height 2048 --block-width 32
+```
 
-    python generate_csr.py
-    python NeutronSparsePrepare.py
+For optional node reordering, run the following before generating CSR.
 
--------------------------------------REORDER GRAPH------------------------------------------------
-Reorder graph require complie rabbit_order，so cd rabbit_order and complie it meet the requirement
-if you complie rabbit_order complete：
+```bash
+make -C rabbit_order/demo reorder
+python3 mtx2coo.py --dataset "$GRAPH"
+bash graph_reorder.sh "$GRAPH"
+```
 
-    python mtx2coo.py
-    bash graph_reorder.sh graph_name
-    
-The graph_name is parameter，such as reddit
+Prepared files are written to `../data_save/<dataset>/`. See the [main README](../README.MD) for dependencies and runtime options.
